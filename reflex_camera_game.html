@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REFLEX! — Camera Rhythm Challenge</title>
+<style>
+:root{--bg:#090b16;--panel:#14182a;--panel2:#1c2240;--cyan:#53f5e8;--pink:#ff5ea8;--yellow:#ffe36e;--text:#f5f7ff;--muted:#a7aecb;--good:#7cff9b;--bad:#ff6878}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29305c 0,#11152a 42%,var(--bg) 78%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 17px;font-weight:800;color:#09101b;background:var(--cyan);box-shadow:0 4px 0 #239b9b;transition:.12s}button:active{transform:translateY(3px);box-shadow:0 1px 0 #239b9b}button.secondary{background:#343b60;color:white;box-shadow:0 4px 0 #202541}button.pink{background:var(--pink);box-shadow:0 4px 0 #a32c68}button:disabled{opacity:.45;cursor:not-allowed}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px clamp(16px,4vw,52px);border-bottom:1px solid #ffffff16}
+.logo{font-size:clamp(23px,4vw,34px);font-weight:1000;letter-spacing:2px}.logo span{color:var(--cyan)}.tag{color:var(--muted);font-size:12px;letter-spacing:2px}
+main{width:min(1100px,94vw);margin:28px auto 60px}.hero{text-align:center;margin:30px 0}.hero h1{font-size:clamp(35px,7vw,65px);line-height:1;margin:0 0 12px;letter-spacing:-2px}.hero h1 em{font-style:normal;color:var(--cyan)}.hero p{color:var(--muted);margin:0}
+.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}.panel{background:linear-gradient(145deg,#1a2040dd,#111629f2);border:1px solid #ffffff18;border-radius:20px;padding:20px;box-shadow:0 18px 50px #0005}.panel h2{margin:0 0 14px;font-size:18px}
+.camera{position:relative;background:#050711;border-radius:15px;overflow:hidden;aspect-ratio:4/3;border:1px solid #ffffff22;display:grid;place-items:center}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}canvas#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.camera-placeholder{text-align:center;color:var(--muted);padding:20px}.camera-placeholder .camicon{font-size:42px}
+.camera-status{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--muted);font-size:13px}.dot{width:9px;height:9px;border-radius:50%;background:#69708d}.dot.on{background:var(--good);box-shadow:0 0 12px var(--good)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.small{font-size:12px;color:var(--muted);line-height:1.5;margin:12px 0 0}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mode{background:#222947;border:1px solid #ffffff18;border-radius:14px;padding:14px 10px;text-align:left;cursor:pointer;transition:.15s}.mode.active{border-color:var(--cyan);background:#173943;box-shadow:inset 0 0 0 1px var(--cyan)}.mode b{display:block;font-size:14px}.mode span{display:block;font-size:11px;color:var(--muted);margin-top:5px}
+.game-screen{margin-top:16px;min-height:245px;border-radius:16px;background:radial-gradient(circle at center,#29335e,#0c1021 72%);border:1px solid #ffffff16;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;position:relative;overflow:hidden}
+.bigcue{font-size:clamp(50px,9vw,90px);font-weight:1000;line-height:1;text-shadow:0 0 30px #53f5e855}.cue-label{font-size:13px;letter-spacing:3px;color:var(--muted);margin-top:12px}.game-message{font-size:16px;color:var(--text);margin-top:12px;min-height:24px}
+.scorebar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.stat{background:#0c1020;border-radius:12px;padding:10px;text-align:center}.stat strong{display:block;font-size:23px}.stat small{color:var(--muted);font-size:10px;letter-spacing:1px}
+.progress{height:7px;background:#ffffff17;border-radius:10px;margin-top:14px;overflow:hidden}.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .2s}
+.bottom{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}.key{display:inline-block;border:1px solid #ffffff44;border-radius:5px;padding:2px 6px;color:white}
+.hidden{display:none!important}.note-lanes{display:flex;gap:9px;margin:12px 0}.lane{width:45px;height:60px;border-radius:10px;background:#ffffff12;display:grid;place-items:center;font-size:28px}.lane.hit{background:#1c594f;color:var(--good)}.lane.miss{background:#592536;color:var(--bad)}
+.dodge-arena{height:120px;width:100%;position:relative;margin-top:10px}.boxer{font-size:62px;position:absolute;left:50%;top:8px;transform:translateX(-50%)}.punch{font-size:50px;position:absolute;top:20px;left:50%;opacity:0;transition:transform .18s,opacity .18s}.punch.left{transform:translateX(-115px);opacity:1}.punch.right{transform:translateX(65px);opacity:1}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.modes{grid-template-columns:1fr 1fr 1fr}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header><div><div class="logo">REFLEX<span>!</span></div><div class="tag">CAMERA RHYTHM & REACTION LAB</div></div><div class="tag">BUILD 0.1</div></header>
+<main>
+<section class="hero"><h1>MOVE WITH THE <em>BEAT.</em></h1><p>Play with your face, hands, and reaction time.</p></section>
+<div class="layout">
+<section class="panel">
+<h2>📷 Camera station</h2>
+<div class="camera">
+<video id="video" playsinline muted></video><canvas id="overlay"></canvas>
+<div class="camera-placeholder" id="placeholder"><div class="camicon">◉</div><b>Camera is off</b><div class="small">Turn it on when you're ready to play.</div></div>
+</div>
+<div class="camera-status"><span class="dot" id="camDot"></span><span id="camStatus">Camera not connected</span></div>
+<div class="controls"><button id="cameraBtn">Enable camera</button><button class="secondary" id="calibrateBtn" disabled>Calibrate</button></div>
+<p class="small">Camera processing runs in this browser tab. The preview is not uploaded or recorded. You can also play every mode with keyboard controls if camera tracking doesn't work.</p>
+</section>
+<section class="panel">
+<h2>🎮 Choose your challenge</h2>
+<div class="modes">
+<div class="mode active" data-mode="blink"><b>👁 Blink Beat</b><span>Blink when the cue arrives</span></div>
+<div class="mode" data-mode="fist"><b>✊ Fist Pulse</b><span>Squeeze your fists on cue</span></div>
+<div class="mode" data-mode="dodge"><b>🥊 Dodge Test</b><span>Lean left or right to dodge</span></div>
+</div>
+<div class="game-screen">
+<div class="bigcue" id="cue">READY?</div><div class="cue-label" id="cueLabel">BLINK BEAT</div><div class="game-message" id="message">Pick a mode, then press Start.</div>
+<div class="note-lanes hidden" id="lanes"><div class="lane">👁</div><div class="lane">👁</div><div class="lane">👁</div><div class="lane">👁</div></div>
+<div class="dodge-arena hidden" id="dodgeArena"><div class="boxer">🥊</div><div class="punch" id="punch">💥</div></div>
+</div>
+<div class="scorebar"><div class="stat"><strong id="score">0</strong><small>SCORE</small></div><div class="stat"><strong id="streak">0</strong><small>STREAK</small></div><div class="stat"><strong id="accuracy">—</strong><small>ACCURACY</small></div></div>
+<div class="progress"><div id="progressFill"></div></div>
+<div class="controls"><button id="startBtn">Start game</button><button class="secondary" id="stopBtn" disabled>Stop</button></div>
+<p class="small" id="modeHelp">Wait for the eye cue, then blink once. Don't blink early. Keyboard fallback: press <span class="key">Space</span>.</p>
+</section>
+</div>
+<div class="bottom">REFLEX! is a reaction-time mini-game prototype. Take breaks and keep movements gentle. Camera permission is optional.</div>
+</main>
+<script type="module">
+import { FilesetResolver, FaceLandmarker, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const $=id=>document.getElementById(id);
+const video=$("video"), placeholder=$("placeholder"), overlay=$("overlay"), ctx=overlay.getContext("2d");
+let stream=null, faceLandmarker=null, handLandmarker=null, cameraOn=false, trackingReady=false;
+let mode="blink", running=false, cueActive=false, cueSide="", score=0, streak=0, attempts=0, hits=0, round=0, totalRounds=10;
+let timers=[], lastBlink=0, eyesClosed=false, fistState=false, lastFist=0, neutralX=null, dodgeReady=false, lastDodge=0, cueStarted=0;
+let samples=0, calibration={blink:0,fist:0};
+const modeNames={blink:"BLINK BEAT",fist:"FIST PULSE",dodge:"DODGE TEST"};
+const help={blink:'Blink once when the eye cue appears. Keyboard fallback: press Space.',fist:'Make a gentle fist with both hands when the cue appears. Keyboard fallback: press Space.',dodge:'When the punch appears, gently lean your head away from it. Keyboard fallback: press ← or →.'};
+function setMessage(t){$("message").textContent=t}
+function updateStats(){$("score").textContent=score;$("streak").textContent=streak;$("accuracy").textContent=attempts?Math.round(hits/attempts*100)+"%":"—";$("progressFill").style.width=(round/totalRounds*100)+"%"}
+function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function setCue(text,label=text){$("cue").textContent=text;$("cueLabel").textContent=label}
+function selectMode(m){if(running)stopGame();mode=m;document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("active",x.dataset.mode===m));$("cueLabel").textContent=modeNames[m];$("modeHelp").textContent=help[m];$("lanes").classList.toggle("hidden",m!=="blink");$("dodgeArena").classList.toggle("hidden",m!=="dodge");setCue(m==="blink"?"👁":m==="fist"?"✊":"🥊");setMessage("Press Start when you're ready.");}
+document.querySelectorAll(".mode").forEach(el=>el.addEventListener("click",()=>selectMode(el.dataset.mode)));
+async function enableCamera(){
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false});
+  video.srcObject=stream;await video.play();video.style.display="block";placeholder.classList.add("hidden");cameraOn=true;
+  $("camDot").classList.add("on");$("camStatus").textContent="Camera on · initializing tracking…";$("cameraBtn").textContent="Turn camera off";
+  await initTracking();
+ }catch(e){$("camStatus").textContent="Camera unavailable — keyboard mode works";setMessage("Camera permission wasn't granted. You can still play with keyboard controls.");}
+}
+async function initTracking(){
+ try{
+  const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  faceLandmarker=await FaceLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"CPU"},runningMode:"VIDEO",numFaces:1});
+  handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"CPU"},runningMode:"VIDEO",numHands:2});
+  trackingReady=true;$("camStatus").textContent="Camera on · face and hand tracking ready";$("calibrateBtn").disabled=false;requestAnimationFrame(track);
+ }catch(e){$("camStatus").textContent="Camera on · tracking model unavailable (keyboard works)";console.error(e);}
+}
+function eyeRatio(pts,ids){const p=ids.map(i=>pts[i]);const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);return (d(p[1],p[5])+d(p[2],p[4]))/(2*d(p[0],p[3]));}
+function track(){
+ if(!cameraOn||!trackingReady)return;
+ if(video.readyState>=2){
+  overlay.width=video.videoWidth;overlay.height=video.videoHeight;ctx.clearRect(0,0,overlay.width,overlay.height);
+  const f=faceLandmarker.detectForVideo(video,performance.now());
+  if(f.faceLandmarks?.length){
+   const pts=f.faceLandmarks[0], ear=(eyeRatio(pts,[33,160,158,133,153,144])+eyeRatio(pts,[362,385,387,263,373,380]))/2;
+   const closed=ear<.19, now=performance.now();
+   if(closed&&!eyesClosed){eyesClosed=true;lastBlink=now}
+   if(!closed&&eyesClosed){eyesClosed=false;if(now-lastBlink<650)onAction("blink")}
+   const nose=pts[1]; if(neutralX===null)neutralX=nose.x;
+   if(mode==="dodge"&&cueActive){const delta=nose.x-neutralX;if(Math.abs(delta)>.075)onDodge(delta>0?"left":"right")}
+   ctx.fillStyle="#53f5e8";ctx.beginPath();ctx.arc(nose.x*overlay.width,nose.y*overlay.height,6,0,Math.PI*2);ctx.fill();
+  }
+  const h=handLandmarker.detectForVideo(video,performance.now());
+  if(h.landmarks?.length){
+   const closed=h.landmarks.every(hand=>{const lm=hand;let folded=0;[[8,6],[12,10],[16,14],[20,18]].forEach(([tip,pip])=>{if(lm[tip].y>lm[pip].y)folded++});return folded>=3});
+   if(closed&&!fistState){fistState=true;onAction("fist")}
+   if(!closed)fistState=false;
+  }
+ }
+ requestAnimationFrame(track);
+}
+function calibrate(){neutralX=null;calibration={blink:0,fist:0};setMessage("Calibration reset. Face the camera naturally.");}
+function startGame(){
+ if(running)return;running=true;score=0;streak=0;attempts=0;hits=0;round=0;updateStats();$("startBtn").disabled=true;$("stopBtn").disabled=false;
+ setMessage("Get ready…");setCue("3");later(()=>{setCue("2");later(()=>{setCue("1");later(nextRound,650)},650)},650);
+}
+function nextRound(){
+ if(!running)return;
+ if(round>=totalRounds){finishGame();return}
+ round++;updateStats();cueActive=false;cueSide="";
+ if(mode==="blink")setCue("👁","BLINK NOW");
+ if(mode==="fist")setCue("✊","SQUEEZE NOW");
+ if(mode==="dodge"){cueSide=Math.random()<.5?"left":"right";setCue(cueSide==="left"?"⬅️":"➡️",cueSide==="left"?"DODGE LEFT":"DODGE RIGHT");$("punch").className="punch "+cueSide}
+ setMessage("Wait for the cue…");
+ const delay=850+Math.random()*1250;
+ later(()=>{if(!running)return;cueActive=true;cueStarted=performance.now();setMessage("GO!");if(mode==="dodge"){$("punch").className="punch "+cueSide}
+  later(()=>{if(cueActive){attempts++;streak=0;cueActive=false;setMessage("Too slow!");updateStats();later(nextRound,650)}},mode==="dodge"?1000:1050);
+ },delay);
+}
+function onAction(action){
+ if(!running||!cueActive||action!==mode)return;
+ if(mode==="dodge")return;
+ attempts++;hits++;streak++;score+=Math.max(50,150-Math.round((performance.now()-cueStarted)/10));cueActive=false;setMessage("NICE! + points");updateStats();$("lanes").querySelectorAll(".lane").forEach((x,i)=>x.classList.toggle("hit",i===((round-1)%4)));later(nextRound,650);
+}
+function onDodge(direction){
+ if(!running||!cueActive||mode!=="dodge"||direction!==cueSide)return;
+ const now=performance.now();if(now-lastDodge<250)return;lastDodge=now;
+ const ms=Math.round(now-cueStarted);attempts++;hits++;streak++;score+=Math.max(30,180-Math.round(ms/8));cueActive=false;setMessage("DODGED! "+ms+" ms");updateStats();later(nextRound,700);
+}
+function finishGame(){running=false;$("startBtn").disabled=false;$("stopBtn").disabled=true;setCue("🏆","RUN COMPLETE");setMessage(`Score ${score} · Accuracy ${Math.round(hits/Math.max(1,attempts)*100)}% · ${hits}/${totalRounds} successful`)}
+function stopGame(){running=false;cueActive=false;clearTimers();$("startBtn").disabled=false;$("stopBtn").disabled=true;setCue("PAUSED");setMessage("Game stopped. Press Start to try again.");}
+$("cameraBtn").addEventListener("click",()=>{if(cameraOn){stream?.getTracks().forEach(t=>t.stop());cameraOn=false;trackingReady=false;video.srcObject=null;video.style.display="none";placeholder.classList.remove("hidden");$("camDot").classList.remove("on");$("camStatus").textContent="Camera not connected";$("cameraBtn").textContent="Enable camera";}else enableCamera()});
+$("calibrateBtn").addEventListener("click",calibrate);$("startBtn").addEventListener("click",startGame);$("stopBtn").addEventListener("click",stopGame);
+window.addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();onAction(mode)}if(e.key==="ArrowLeft")onDodge("left");if(e.key==="ArrowRight")onDodge("right")});
+selectMode("blink");
+</script>
+</body></html>
